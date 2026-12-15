@@ -33,9 +33,9 @@ This repository holds the implementation, the three baselines it is compared
 against, and one script per table and figure of the paper.
 
 <p align="center">
-  <img src="docs/overview.png" width="700" alt="Overview of CAPS">
+  <img src="docs/overview.pdf" width="700" alt="Overview of CAPS">
   <br>
-  <em>Overview of CAPS (Figure 2 of the paper).</em>
+  <em>Overview of CAPS.</em>
 </p>
 
 ## Before running the experiments
