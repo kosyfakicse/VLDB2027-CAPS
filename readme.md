@@ -32,6 +32,12 @@ range in logarithmic time.
 This repository holds the implementation, the three baselines it is compared
 against, and one script per table and figure of the paper.
 
+<p align="center">
+  <img src="docs/overview.png" width="700" alt="Overview of CAPS">
+  <br>
+  <em>Overview of CAPS (Figure 2 of the paper).</em>
+</p>
+
 ## Before running the experiments
 
 Make the scripts executable, once, from the root of the repository:
