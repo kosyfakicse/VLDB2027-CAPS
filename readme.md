@@ -9,10 +9,10 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &middot;
+  <a href="#the-four-methods">The four methods</a> &middot;
   <a href="#environment">Environment</a> &middot;
   <a href="#datasets">Datasets</a> &middot;
   <a href="#paper-item-to-command-to-output">Paper item to command</a> &middot;
-  <a href="#the-four-methods">The four methods</a> &middot;
   <a href="#run">Run</a> &middot;
   <a href="#verification">Verification</a> &middot;
   <a href="#results-and-where-they-appear-in-the-paper">Results</a>
@@ -55,8 +55,28 @@ taxi trips; the tweets are included), builds the code, checks that the four meth
 every figure (PDF) and table (CSV and LaTeX) of Section 7 next to the experiment that produces it. The quick check took
 about 3.5 h on a 28-thread Linux machine with 128 GB of RAM and about 6.5 h (plus 1 h of setup) in Docker on an 8-core Mac
 with 12 GB for the VM. A failed experiment does not stop the run: its output is kept in `logs/` and the failures are
-listed at the end. `experiments/README.md`
+listed at the end. [Paper item to command to output](#paper-item-to-command-to-output)
 maps every figure and table of the paper to the command that regenerates it, its runtime and its output files.
+
+## The four methods
+
+The six dataflows of the paper are `taxi_1`, `taxi_2`, `nexmark_1`, `nexmark_2`, `twitter_1` and `twitter_2`
+(TX1, TX2, NX1, NX2, TW1 and TW2 in the paper).
+`taxi_1` is the dataflow of the introduction figure: two virtual sources (Manhattan and Queens pickups) times two
+branches (solo and crowded rides) give four how-much channels, one per path. Each dataflow exists four times over:
+
+| method (paper name)       | code                          | what it keeps per tuple / per output            |
+| ------------------------- | ----------------------------- | ----------------------------------------------- |
+| No Prov                   | `code/noprov/<dataflow>`      | nothing                                         |
+| CAPS (ours)               | `code/<dataflow>` + `code/caps`, `code/tiered_index`, `code/temporal_index` | one counter per channel |
+| Green polynomial          | `code/ink/<dataflow>` + `code/inkstream` | a provenance polynomial over the contributing source tuples |
+| GeneaLog (fine-grained)   | `code/genealog` (`usecases/*/provenance`) | the contribution graph (pointers)    |
+
+All four read through the same source and watermark path (`temporalindex.Disorder` / `DisorderSource`, parallel
+readers, a periodic watermark every 1 ms by default) and stamp every window result with `StampDerivedTime`, so they
+differ only in what they do with the tuples. The `how_much`, `memory`, `query_table`, `queries`, `query_length`,
+`live_memory` and `channel_scaling` experiments run several methods side by side; `expiry`, `summarize`, `disorder` and
+`recovery` concern the CAPS index alone.
 
 ## Environment
 
@@ -111,7 +131,7 @@ the quick check was run with (see Quick start); the full data needs the memory l
 
 ## Datasets
 
-The Twitter/X data (`data/tweets/twitter.txt`, 5.3 MB, anonymized: see `data/tweets/README.txt`) is included in the artifact; the Nexmark and taxi inputs are
+The Twitter/X data is included in the artifact; the Nexmark and taxi inputs are
 built by the scripts of their directories (the file formats are in "Preprocessing interface" below). `./run.sh` invokes them, but they can also be run on their own:
 
 ```bash
@@ -148,48 +168,47 @@ Every command is run from the repository root; `SMALL=1 REPS=1` in
 front gives the quick check on the 10% subsets (results in `small/` or `*_small*`, never over the full ones), and
 `PHASES=plot` in front redraws from the results of an earlier run without building or running anything. The
 repository holds no results: every number comes from your own run. With `SMALL=1` the sweeps are shorter (Figure 11
-has only m = 8); the full sweep, m = 2 to 512, needs the full run. Runtimes are in
-`experiments/README.md`; each experiment has a short `README.md`.
+has only m = 8); the full sweep, m = 2 to 512, needs the full run. Runtimes are for the full data with `REPS=3` on the machine of the paper, without the one-time setup; each experiment has a short `README.md`.
 
-| Item | What it shows | Command | Output file(s) |
-| :--- | :--- | :--- | :--- |
-| **Figure 8** | runtime of the four methods on the six dataflows | `experiments/how_much/run.sh` | `experiments/how_much/how_much_runtime_norm.pdf` (+ `.csv`), `runtime_table.tex` |
-| **Table 2** | meta-data memory, retained (analytical) | `experiments/how_much/run.sh` | `experiments/how_much/memory_model.csv`, `memory_model_detail.csv` |
-| **Cross-check** (not in the paper) | meta-data volume measured by probes | `experiments/memory/run.sh` | `experiments/memory/metadata_volume.csv`, `memory_table.{csv,tex}` |
-| **Table 2** | peak live annotation state | `experiments/live_memory/run.sh`<br>(paper: `LIVE_REPS=2`) | `experiments/live_memory/results_p1/live_memory_table.{csv,tex}` |
-| **Table 2** | retained memory measured (peak heap above No Prov) | `experiments/heap_check/run.sh` | `experiments/heap_check/results_index/heap_check.csv`, `heap_check_bar.pdf` |
-| **Figure 9a** | per-output query latency (JMH and in situ) | `experiments/query_table/run.sh` | `experiments/query_table/traversal.pdf`, `traversal.csv`, `query_table_summary.csv`; in-situ `experiments/how_much/query_ns.csv` |
-| **Figure 9b** | latency against the query window length | `experiments/query_length/run.sh` | `experiments/query_length/query_length_latency_lines.pdf` (+ `.csv`) |
-| **Figure 9c** | counters per source vs per path | `experiments/paths/run.sh` | `experiments/paths/paths_cost_bar.pdf` (+ `.csv`) |
-| **Figure 10** | temporal how-much query latency | `experiments/queries/run.sh` | `experiments/queries/queries_howmuch_bar.pdf` (+ `.csv`) |
-| **Figure 11** | meta-data and per-output query latency against the number of channels m (taxi) | `experiments/channel_scaling_real/run.sh` | `experiments/channel_scaling_real/results/channel_{pertaxi,perzone}_{mem,lat}.pdf`, `channel_legend.pdf` (numbers in `memory.csv`, `query.csv`) |
-| **Section 7.5** | branch test (m real branches) | `experiments/channel_scaling/run.sh` | `experiments/channel_scaling/results/full_p1_cluster/*.pdf`, `crossover.csv` |
-| **Section 7.5** | nested paths (512 paths recombined by a join) | `experiments/nested_paths/run.sh` | `experiments/nested_paths/results/nested.{csv,pdf}` |
-| **Table 3** | disorder, skew, parallelism, late data | `experiments/disorder/run.sh`<br>delta arms: `PACED=1 experiments/disorder/run.sh` | `experiments/disorder/results_full/tables.md`, `e3_*.csv`, `e3_*.pdf`; `results_full_paced_howmuch/` |
-| **Section 7.7** | recovery | `experiments/recovery/run.sh` | `experiments/recovery/results_full_howmuch{,_p4_D60000_d60000}/recovery_{verify,runs,summary}.csv`, `recovery_overhead.pdf` |
-| **Table 4** | expiry (7-day horizon) | `experiments/expiry/run.sh` | `experiments/expiry/expiry_table.{csv,tex}` |
-| **Table 4** | summarization | `experiments/summarize/run.sh` | `experiments/summarize/summarize_table.{csv,tex}` |
-| **Section 7.4** | cost of index maintenance | `experiments/index_overhead/run.sh` | `experiments/index_overhead/index_overhead.csv`, `index_overhead_runtime_bar.pdf` |
-| **Section 4.3** | largest per-channel count | `experiments/max_count/run.sh` | `experiments/max_count/max_count_p1.{csv,pdf}` |
-| **Correctness** | (not a paper item) | `experiments/verify/run.sh`, `experiments/verify/index_check.sh` | `experiments/verify/verify_<tag>.csv`, `index_check_<tag>.csv` |
+| Item | What it shows | Command | Runtime | Output file(s) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Figure 8** | runtime of the four methods on the six dataflows | `experiments/how_much/run.sh` | 40 min | `experiments/how_much/how_much_runtime_norm.pdf` (+ `.csv`), `runtime_table.tex` |
+| **Table 2** | meta-data memory, retained (analytical) | `experiments/how_much/run.sh` | (same run as Figure 8) | `experiments/how_much/memory_model.csv`, `memory_model_detail.csv` |
+| **Cross-check** (not in the paper) | meta-data volume measured by probes | `experiments/memory/run.sh` | 15 min | `experiments/memory/metadata_volume.csv`, `memory_table.{csv,tex}` |
+| **Table 2** | peak live annotation state | `experiments/live_memory/run.sh`<br>(paper: `LIVE_REPS=2`) | 30 min | `experiments/live_memory/results_p1/live_memory_table.{csv,tex}` |
+| **Table 2** | retained memory measured (peak heap above No Prov) | `experiments/heap_check/run.sh` | about 1.5 h | `experiments/heap_check/results_index/heap_check.csv`, `heap_check_bar.pdf` |
+| **Figure 9a** | per-output query latency (JMH and in situ) | `experiments/query_table/run.sh` | 30 min | `experiments/query_table/traversal.pdf`, `traversal.csv`, `query_table_summary.csv`; in-situ `experiments/how_much/query_ns.csv` |
+| **Figure 9b** | latency against the query window length | `experiments/query_length/run.sh` | 3 h 10 min | `experiments/query_length/query_length_latency_lines.pdf` (+ `.csv`) |
+| **Figure 9c** | counters per source vs per path | `experiments/paths/run.sh` | 10 min | `experiments/paths/paths_cost_bar.pdf` (+ `.csv`) |
+| **Figure 10** | temporal how-much query latency | `experiments/queries/run.sh` | 31 min | `experiments/queries/queries_howmuch_bar.pdf` (+ `.csv`) |
+| **Figure 11** | meta-data and per-output query latency against the number of channels m (taxi) | `experiments/channel_scaling_real/run.sh` | about 10 h | `experiments/channel_scaling_real/results/channel_{pertaxi,perzone}_{mem,lat}.pdf`, `channel_legend.pdf` (numbers in `memory.csv`, `query.csv`) |
+| **Section 7.5** | branch test (m real branches) | `experiments/channel_scaling/run.sh` | 2 h 50 min | `experiments/channel_scaling/results/full_p1_cluster/*.pdf`, `crossover.csv` |
+| **Section 7.5** | nested paths (512 paths recombined by a join) | `experiments/nested_paths/run.sh` | about 30 min | `experiments/nested_paths/results/nested.{csv,pdf}` |
+| **Table 3** | disorder, skew, parallelism, late data | `experiments/disorder/run.sh`<br>delta arms: `PACED=1 experiments/disorder/run.sh` | several hours | `experiments/disorder/results_full/tables.md`, `e3_*.csv`, `e3_*.pdf`; `results_full_paced_howmuch/` |
+| **Section 7.7** | recovery | `experiments/recovery/run.sh` | about 1 h | `experiments/recovery/results_full_howmuch{,_p4_D60000_d60000}/recovery_{verify,runs,summary}.csv`, `recovery_overhead.pdf` |
+| **Table 4** | expiry (7-day horizon) | `experiments/expiry/run.sh` | 7 min | `experiments/expiry/expiry_table.{csv,tex}` |
+| **Table 4** | summarization | `experiments/summarize/run.sh` | 7 min | `experiments/summarize/summarize_table.{csv,tex}` |
+| **Section 7.4** | cost of index maintenance | `experiments/index_overhead/run.sh` | 40 min | `experiments/index_overhead/index_overhead.csv`, `index_overhead_runtime_bar.pdf` |
+| **Section 4.3** | largest per-channel count | `experiments/max_count/run.sh` | 3 min | `experiments/max_count/max_count_p1.{csv,pdf}` |
+| **Correctness** | (not a paper item) | `experiments/verify/run.sh`, `experiments/verify/index_check.sh` | 14 min each | `experiments/verify/verify_<tag>.csv`, `index_check_<tag>.csv` |
 
 ## Preprocessing interface
 
-Every workflow (all four methods) reads plain text files, one record per line, UTF-8, comma-separated, no header,
+Every dataflow (all four methods) reads plain text files, one record per line, UTF-8, comma-separated, no header,
 **sorted by timestamp, non-decreasing** (the sources emit watermarks with no out-of-orderness by default; unique
 timestamps are expected for exact cross-checking of the provenance answers). Timestamps are epoch milliseconds. The
 file names are fixed by `experiments/common.sh`; `SMALL=1` reads the same names under `data/small/`.
 
-| workflow | file(s) | columns | made by |
+| dataflow | file(s) | columns | made by |
 | -------- | ------- | ------- | ------- |
 | `taxi_1`, `taxi_2` | `data/taxis/taxis.txt` | `taxi_id,ts_ms,passengers,zone,payment,fare,tip` (zone 0..999, payment CRD/CSH/OTH, rides outside the borough map are skipped) | `data/taxis/download.sh`, `make_taxis_txt.py` |
 | `twitter_1`, `twitter_2` | `data/tweets/twitter.txt` | `tweetId,ts_ms,hashtags(a\|b),likes,retweets,isVerified,isBlueVerified,location` (8 columns, see `data/tweets/README.txt`) | included; `make_twitter_txt.py` documents the derivation from the raw scrape |
 | `nexmark_1`, `nexmark_2` | `data/nexmark/persons.txt`, `auctions.txt` | persons `personId,ts_ms,name,city,state`; auctions `auctionId,ts_ms,sellerId,category,itemName`; timestamps unique across both files | `data/nexmark/generate_nexmark.py` (seed 42) |
 
-To plug in a new dataset for an existing workflow, write a file in the format above to the path of the table (`dataflow_inputs` in
+To plug in a new dataset for an existing dataflow, write a file in the format above to the path of the table (`dataflow_inputs` in
 `experiments/common.sh` maps a dataflow to its paths; `DATA_ROOT` is `data/` or `data/small/`), keep it sorted, and set `FULL_OUTPUTS` and `SAMPLE_PROB` in
 `experiments/common.sh` to its output count and a probability that samples about 1,000 outputs; `experiments/verify/run.sh`
-gives the output counts. A new workflow needs its source parser (the `parse` method of the `*Caps.java` class of its
+gives the output counts. A new dataflow needs its source parser (the `parse` method of the `*Caps.java` class of its
 dataflow, a few lines), its four variants (`code/noprov`, `code/ink`, the `genealog` use case) and an entry in `common.sh`.
 `python3 data/make_small.py` builds the 10% subset. `data/tweets/stats_tweets.py` prints statistics of the tweets.
 
@@ -234,26 +253,6 @@ install_flink.sh    downloads and configures Flink 1.10
 run.sh              sets everything up and runs every experiment
 ```
 
-## The four methods
-
-The six dataflows of the paper are `taxi_1`, `taxi_2`, `nexmark_1`, `nexmark_2`, `twitter_1` and `twitter_2`
-(TX1, TX2, NX1, NX2, TW1 and TW2 in the paper).
-`taxi_1` is the dataflow of the introduction figure: two virtual sources (Manhattan and Queens pickups) times two
-branches (solo and crowded rides) give four how-much channels, one per path. Each dataflow exists four times over:
-
-| method (paper name)       | code                          | what it keeps per tuple / per output            |
-| ------------------------- | ----------------------------- | ----------------------------------------------- |
-| No Prov                   | `code/noprov/<dataflow>`      | nothing                                         |
-| CAPS (ours)               | `code/<dataflow>` + `code/caps`, `code/tiered_index`, `code/temporal_index` | one counter per channel |
-| Green polynomial          | `code/ink/<dataflow>` + `code/inkstream` | a provenance polynomial over the contributing source tuples |
-| GeneaLog (fine-grained)   | `code/genealog` (`usecases/*/provenance`) | the contribution graph (pointers)    |
-
-All four read through the same source and watermark path (`temporalindex.Disorder` / `DisorderSource`, parallel
-readers, a periodic watermark every 1 ms by default) and stamp every window result with `StampDerivedTime`, so they
-differ only in what they do with the tuples. The `how_much`, `memory`, `query_table`, `queries`, `query_length`,
-`live_memory` and `channel_scaling` experiments run several methods side by side; `expiry`, `summarize`, `disorder` and
-`recovery` concern the CAPS index alone.
-
 ## Time semantics
 
 Every output tuple carries a derived timestamp, the one the temporal index is keyed by. A windowed operator (window
@@ -270,13 +269,7 @@ The GeneaLog and Green index baselines get the same Tier 1, so all methods index
 
 ## Run
 
-Everything, from a fresh checkout (the inputs are built on the way):
-
-```bash
-./run.sh                              # all six dataflows
-SMALL=1 REPS=1 ./run.sh               # quick check
-PHASES=plot ./run.sh                  # after a run: redraw all figures and tables from its results
-```
+For everything at once, see [Quick start](#quick-start).
 
 One experiment (each takes its parameters from the lines at the top of its `run.sh`, or from the environment):
 
@@ -286,8 +279,7 @@ DATAFLOWS="taxi_1 nexmark_2" REPS=1 ./experiments/queries/run.sh
 PHASES=plot ./experiments/queries/run.sh        # no build, no cluster: aggregate, tables, figures
 ```
 
-`EXPERIMENTS="queries expiry" ./run.sh` runs a subset through the top-level script. The commands, runtimes and outputs
-of all experiments are in `experiments/README.md`.
+`EXPERIMENTS="queries expiry" ./run.sh` runs a subset through the top-level script.
 
 Environment switches (all optional):
 
@@ -326,7 +318,7 @@ Experiment-specific switches (details at the top of each `run.sh`):
   - **`memory`**: `KEEP_PROBES=1`. `verify`: `KEEP_OUTPUTS=1`, `GENEALOG_STRATEGY`. `index_check`: `PARALLELISMS`
     (default `1 2 4`), `WITH_GENEALOG`, `WITH_GREEN`, `WITH_LEGACY`, `SWEEP_QUERIES`.
 
-`SMALL=1` never overwrites the results of a full run. The 8 original experiments (`how_much`, `memory`, `query_table`,
+`SMALL=1` never overwrites the results of a full run. The 8 experiments (`how_much`, `memory`, `query_table`,
 `queries`, `expiry`, `summarize`, `query_length`, `paths`) write everything (per-dataflow directories, combined CSVs,
 tables, figures) into the subdirectory `small/` of their directory, with the same layout; `PHASES=plot` and the top-level
 summary read it too. The others keep their own: `disorder` and `recovery` use `results_small`/`work_small`,
@@ -368,8 +360,7 @@ for m in temporal_index tiered_index caps inkstream genealog query_jmh; do (cd c
 
 Each experiment writes one result directory per dataflow and a combined CSV at the experiment level with a leading
 `dataflow` column; every figure has a CSV of the plotted numbers with the same file name; the tables the paper reports
-are written by `experiments/tables.py` as `*_table.csv` and a LaTeX tabular `*_table.tex`. The table of figures,
-commands and outputs is `experiments/README.md`.
+are written by `experiments/tables.py` as `*_table.csv` and a LaTeX tabular `*_table.tex`.
 
 **There are two different memory numbers and they must not be mixed in one comparison:**
 
