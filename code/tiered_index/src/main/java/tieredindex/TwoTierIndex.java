@@ -149,6 +149,38 @@ public class TwoTierIndex {
     return new Answer(out, fin, any);
   }
 
+  /**
+   * As query, but Tier 2 answers in exact long arithmetic (CapsIndex.howMuchLong), so counts stay exact
+   * when cumulative totals exceed 2^53. query itself is unchanged (it is the path the benchmarks time).
+   */
+  public Answer queryExact(long t1, long t2) {
+    long[] out = new long[channels];
+    boolean fin = t2 <= watermark;
+    if (t1 > t2)
+      return new Answer(out, fin, false);
+    boolean any = false;
+    long hi = Math.min(t2, watermark);
+    if (t1 <= hi) {
+      long[] hp = tier2.howMuchLong(t1, hi);
+      long total = 0;
+      for (int c = 0; c < channels; c++) {
+        out[c] = hp[c];
+        total += out[c];
+      }
+      any = total > 0 || tier2.countIn(t1, hi) > 0;
+    }
+    if (!fin) {
+      long from = Math.max(t1, watermark + 1);
+      any |= tier1.rangeSum(from, t2, out) > 0;
+    }
+    return new Answer(out, fin, any);
+  }
+
+  /** versioning over queryExact. */
+  public Answer.Version versioningExact(long a1, long a2, long b1, long b2) {
+    return new Answer.Version(queryExact(a1, a2), queryExact(b1, b2));
+  }
+
   /** Absolute and relative versioning of intervals a = [a1, a2] and b = [b1, b2]. */
   public Answer.Version versioning(long a1, long a2, long b1, long b2) {
     return new Answer.Version(query(a1, a2), query(b1, b2));
