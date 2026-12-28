@@ -103,8 +103,8 @@ Docker, `./docker_run.sh` runs the same `./run.sh` in a plain Ubuntu container (
     installation to use your own. Every timed run uses a fresh standalone cluster (REST on port 8081).
   - **curl; 7-Zip** for the taxi archives (`7z` on the path, else 7-Zip 25.01 downloaded into `tools/`).
   - **RAM:** 48 GB is what `install_flink.sh` gives the task manager. The GeneaLog temporal-query baseline keeps
-    every output tuple and its provenance graph in the sink (9.6 GB on `taxi_1`), and the Green baseline keeps every output
-    polynomial in its index (about 19 GB of heap on `taxi_2`), so 64 GB of RAM is comfortable for the full data. A
+    every output tuple and its provenance graph in the sink (8.8 GB on `taxi_2`, Table 2), and the Green baseline keeps every output
+    polynomial in its index (about 15 GB of heap on `taxi_2`), so 64 GB of RAM is comfortable for the full data. A
     smaller machine can lower `taskmanager.memory.process.size` in `code/flink-1.10.0/conf/flink-conf.yaml`
     (not below about 16 GB for the full data). The numbers of the paper were
     taken on a 28-thread Intel i7-14700K with 128 GB of RAM.
