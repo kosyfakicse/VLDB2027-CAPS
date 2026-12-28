@@ -1,0 +1,48 @@
+# Data generated locally
+code/flink-1.10.0/
+tools/
+data/nexmark/*.txt
+!data/nexmark/README.txt
+data/taxis/taxis.txt
+data/taxis/old_data/
+data/taxis/archive/
+data/small/
+data/synthetic_scale/*.txt
+
+# Build outputs
+venv/
+**/target/
+*.class
+*.jar
+!**/pom.xml
+
+# Logs
+*.log
+*.out
+logs/
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor / OS
+.idea/
+*.iml
+.DS_Store
+
+# Experiment results
+experiments/**/small/
+experiments/**/results*/
+experiments/**/*.csv
+experiments/**/*.pdf
+experiments/**/*.tex
+experiments/**/job.json
+experiments/**/outputs_*.txt
+*.ser
+experiments/verify/work_*/
+experiments/channel_scaling/work/
+experiments/disorder/work_*/
+experiments/recovery/work_*/
+experiments/channel_scaling_real/work*/
+experiments/max_count/work_*/
+experiments/nested_paths/work/
