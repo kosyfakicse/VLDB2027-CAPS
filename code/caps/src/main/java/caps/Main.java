@@ -62,7 +62,7 @@ public final class Main {
       case "query": {
         long ts = Long.parseLong(a.get(next));
         long te = Long.parseLong(a.get(next + 1));
-        print("HP[" + ts + "," + te + "]", index.howMuch(ts, te));
+        print("HP[" + ts + "," + te + "]", index.howMuchLong(ts, te));
         print("rho", index.share(ts, te));
         break;
       }
@@ -71,9 +71,9 @@ public final class Main {
         long te1 = Long.parseLong(a.get(next + 1));
         long ts2 = Long.parseLong(a.get(next + 2));
         long te2 = Long.parseLong(a.get(next + 3));
-        print("HP[w1]", index.howMuch(ts1, te1));
-        print("HP[w2]", index.howMuch(ts2, te2));
-        print("deltaHP", index.deltaHowMuch(ts1, te1, ts2, te2));
+        print("HP[w1]", index.howMuchLong(ts1, te1));
+        print("HP[w2]", index.howMuchLong(ts2, te2));
+        print("deltaHP", index.deltaHowMuchLong(ts1, te1, ts2, te2));
         print("deltaRho", index.deltaShare(ts1, te1, ts2, te2));
         break;
       }
@@ -177,7 +177,20 @@ public final class Main {
         indexNanos / 1000.0 / numQueries, indexNanos / 1e6);
   }
 
+  private static void print(String label, long[] values) {
+    StringBuilder sb = new StringBuilder(label);
+    for (long v : values) {
+      sb.append(',').append(v);
+    }
+    System.out.println(sb);
+  }
+
+  /** null (an undefined share, bottom) is printed as "undefined". */
   private static void print(String label, double[] values) {
+    if (values == null) {
+      System.out.println(label + ",undefined");
+      return;
+    }
     StringBuilder sb = new StringBuilder(label);
     for (double v : values) {
       sb.append(',');
