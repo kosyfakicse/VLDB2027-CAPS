@@ -270,7 +270,7 @@ chained index sink is in non-decreasing timestamp order per subtask, even when t
 sinks do not reorder by a slack: every output goes into Tier 1 of a two-tier index and a Flink watermark moves the
 certified prefix into the append-only Tier 2, in order. Each sink subtask owns one shard; the shards are merged after
 the job (frontier = the minimum shard watermark, answer = channel-wise sum). An answer is *final* when the whole range
-is below the watermark, *provisional* otherwise, and *undefined* (the share is not 0) when no output falls in the range.
+is below the watermark, *provisional* otherwise, and its share is *undefined* (not 0) when no channel contributes to the outputs in the range.
 The GeneaLog and Green index baselines get the same Tier 1, so all methods index the same outputs in the same order.
 
 ## Run
