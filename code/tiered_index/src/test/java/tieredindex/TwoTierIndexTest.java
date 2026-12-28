@@ -275,7 +275,7 @@ public class TwoTierIndexTest {
       assertFalse(idx.query(50, 40).defined); // t1 > t2
       Answer.Version v = idx.versioning(0, 100, 11, 100);
       assertFalse(v.defined);
-      assertNull(v.delta);
+      assertArrayEquals(new long[] {-1, -1}, v.delta); // an interval without outputs has HMP 0 (paper, Def. 2)
       assertNull(v.deltaRho);
       assertTrue(v.isFinal);
       Answer.Version w = idx.versioning(0, 100, 0, 600);
