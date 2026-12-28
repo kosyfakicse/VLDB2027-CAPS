@@ -35,9 +35,9 @@ public final class Answer {
 
   /**
    * Versioning of two intervals: absolute delta HMP = b - a and relative delta rho = rho(b) - rho(a),
-   * per channel. delta and deltaRho are null (undefined, bottom) when either interval is empty
-   * of outputs. deltaRho is also null when either interval has a total of 0 (the denominator of a
-   * share), while delta stays defined. Final iff both answers are final.
+   * per channel. delta is always defined (an interval without outputs has HMP 0); deltaRho is null
+   * (undefined, bottom) when either interval has a total of 0, the denominator of a share. defined
+   * reports whether both intervals contain an output. Final iff both answers are final.
    */
   public static final class Version {
     public final long[] delta;
@@ -48,11 +48,8 @@ public final class Answer {
     public Version(Answer a, Answer b) {
       this.isFinal = a.isFinal && b.isFinal;
       this.defined = a.defined && b.defined;
-      if (!defined) {
-        this.delta = null;
-        this.deltaRho = null;
-        return;
-      }
+      // HMP over a range without outputs is 0 (paper, Def. 2 with a time range), so delta is always
+      // defined; only the share needs a non-zero total (Def. versioning-rel).
       int m = a.counts.length;
       this.delta = new long[m];
       for (int c = 0; c < m; c++)
