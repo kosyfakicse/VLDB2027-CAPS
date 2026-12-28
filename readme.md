@@ -391,3 +391,8 @@ java -cp code/caps/target/classes caps.Main <sink.out> <channels> \
 ```
 
 `delta`, `bench` and `selftest` are also accepted; `selftest` checks the examples of Figures 4 and 5 of the paper.
+
+`query` and `delta` print exact counts. An interval without outputs counts 0, so `deltaHP` is always printed, while
+`rho` and `deltaRho` print `undefined` when an interval has no contributions. In the code, `TwoTierIndex.query` and
+`CapsIndex.howMuch`, which the experiments time, are exact up to 2^53 contributions; `queryExact` and `howMuchLong`
+are exact beyond that.
