@@ -130,6 +130,42 @@ public class CapsIndex {
   }
 
   /**
+   * howMuch as integer counts: exact (long arithmetic, no rounding above 2^53) when both boundaries
+   * are stored rows; the rounded proportional estimate when a boundary falls inside a summarized
+   * bucket. howMuch itself is unchanged (double), as used by the benchmarks.
+   */
+  public long[] howMuchLong(long tsFrom, long tsTo) {
+    if (tsFrom > tsTo) {
+      throw new IllegalArgumentException("empty range: [" + tsFrom + ", " + tsTo + "]");
+    }
+    long[] hi = exactPrefix(tsTo);
+    long[] lo = tsFrom == Long.MIN_VALUE ? new long[channels] : exactPrefix(tsFrom - 1);
+    long[] result = new long[channels];
+    if (hi != null && lo != null) {
+      for (int c = 0; c < channels; c++) {
+        result[c] = hi[c] - lo[c];
+      }
+      return result;
+    }
+    double[] est = howMuch(tsFrom, tsTo);
+    for (int c = 0; c < channels; c++) {
+      result[c] = Math.round(est[c]);
+    }
+    return result;
+  }
+
+  /** Absolute versioning in integer counts: howMuchLong(w2) - howMuchLong(w1) per channel. */
+  public long[] deltaHowMuchLong(long ts1, long te1, long ts2, long te2) {
+    long[] a = howMuchLong(ts1, te1);
+    long[] b = howMuchLong(ts2, te2);
+    long[] result = new long[channels];
+    for (int c = 0; c < channels; c++) {
+      result[c] = b[c] - a[c];
+    }
+    return result;
+  }
+
+  /**
    * Number of exact records with timestamp in [tsFrom, tsTo]: two position lookups, O(log n), no
    * prefix row touched. The two-tier index uses it to tell an empty range (undefined, bottom)
    * from a range whose counts are zero. Summarised buckets keep no record counts, so a range that
@@ -155,24 +191,33 @@ public class CapsIndex {
     return result;
   }
 
-  /** Contribution share rho per channel: HP(c) / sum over channels of HP. */
+  /**
+   * Contribution share rho per channel: HP(c) / sum over channels of HP, or null (undefined, bottom)
+   * if the sum is 0 (paper, Def. versioning-rel).
+   */
   public double[] share(long tsFrom, long tsTo) {
     double[] hp = howMuch(tsFrom, tsTo);
     double total = 0;
     for (int c = 0; c < channels; c++) {
       total += hp[c];
     }
+    if (total == 0) {
+      return null;
+    }
     double[] result = new double[channels];
     for (int c = 0; c < channels; c++) {
-      result[c] = total == 0 ? 0 : hp[c] / total;
+      result[c] = hp[c] / total;
     }
     return result;
   }
 
-  /** Relative versioning (paper Def. versioning-rel): rho(w2) - rho(w1) per channel. */
+  /** Relative versioning (paper Def. versioning-rel): rho(w2) - rho(w1) per channel, or null if either share is undefined. */
   public double[] deltaShare(long ts1, long te1, long ts2, long te2) {
     double[] a = share(ts1, te1);
     double[] b = share(ts2, te2);
+    if (a == null || b == null) {
+      return null;
+    }
     double[] result = new double[channels];
     for (int c = 0; c < channels; c++) {
       result[c] = b[c] - a[c];
@@ -296,6 +341,52 @@ public class CapsIndex {
         for (int c = 0; c < channels; c++) {
           result[c] = guardPrefix[c];
         }
+        return result;
+      }
+      throw outOfHorizon(t);
+    }
+    return result;
+  }
+
+  /**
+   * Cumulative row at time t as stored integers, or null if t falls inside a summarized bucket
+   * (where only the proportional estimate of estPrefix exists). Same cases as estPrefix.
+   */
+  private long[] exactPrefix(long t) {
+    long[] result = new long[channels];
+    if (t < firstEverTs) {
+      return result;
+    }
+    int i = tsIndex.search(t);
+    if (i >= 0) {
+      for (int c = 0; c < channels; c++) {
+        result[c] = prefix[c].get(i);
+      }
+      return result;
+    }
+    if (summaryIndex.size() > 0) {
+      if (t > bucketEnd.get(bucketEnd.size() - 1)) {
+        if (hasGuard && t >= guardTs) {
+          System.arraycopy(guardPrefix, 0, result, 0, channels);
+          return result;
+        }
+        throw outOfHorizon(t);
+      }
+      int b = summaryIndex.search(t);
+      if (b < 0) {
+        return result;
+      }
+      if (t >= bucketEnd.get(b)) {
+        for (int c = 0; c < channels; c++) {
+          result[c] = bucketPrefix[c].get(b);
+        }
+        return result;
+      }
+      return null;
+    }
+    if (hasGuard) {
+      if (t >= guardTs) {
+        System.arraycopy(guardPrefix, 0, result, 0, channels);
         return result;
       }
       throw outOfHorizon(t);
