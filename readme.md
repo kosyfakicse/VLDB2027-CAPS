@@ -58,7 +58,7 @@ PHASES=plot ./run.sh                     # after a run: redraw every figure and 
 
 `./run.sh` installs Flink 1.10 and a Python virtualenv, builds the inputs (generates Nexmark, downloads and preprocesses the
 taxi trips; the tweets are included), builds the code, checks that the four methods agree, runs every experiment and writes
-every figure (PDF) and table (CSV and LaTeX) of Section 7 next to the experiment that produces it. The quick check took
+every figure (PDF) and table (CSV and LaTeX) of Section 6 next to the experiment that produces it. The quick check took
 about 3.5 h on a 28-thread Linux machine with 128 GB of RAM and about 6.5 h (plus 1 h of setup) in Docker on an 8-core Mac
 with 12 GB for the VM. A failed experiment does not stop the run: its output is kept in `logs/` and the failures are
 listed at the end. [Paper item to command to output](#paper-item-to-command-to-output)
@@ -188,14 +188,14 @@ has only m = 8); the full sweep, m = 2 to 512, needs the full run. Runtimes are 
 | **Figure 9c** | counters per source vs per path | `experiments/paths/run.sh` | 10 min | `experiments/paths/paths_cost_bar.pdf` (+ `.csv`) |
 | **Figure 10** | temporal how-much query latency | `experiments/queries/run.sh` | 31 min | `experiments/queries/queries_howmuch_bar.pdf` (+ `.csv`) |
 | **Figure 11** | meta-data and per-output query latency against the number of channels m (taxi) | `experiments/channel_scaling_real/run.sh` | about 10 h | `experiments/channel_scaling_real/results/channel_{pertaxi,perzone}_{mem,lat}.pdf`, `channel_legend.pdf` (numbers in `memory.csv`, `query.csv`) |
-| **Section 7.5** | branch test (m real branches) | `experiments/channel_scaling/run.sh` | 2 h 50 min | `experiments/channel_scaling/results/full_p1_cluster/*.pdf`, `crossover.csv` |
-| **Section 7.5** | nested paths (512 paths recombined by a join) | `experiments/nested_paths/run.sh` | about 30 min | `experiments/nested_paths/results/nested.{csv,pdf}` |
+| **Section 6.5** | branch test (m real branches) | `experiments/channel_scaling/run.sh` | 2 h 50 min | `experiments/channel_scaling/results/full_p1_cluster/*.pdf`, `crossover.csv` |
+| **Section 6.5** | nested paths (512 paths recombined by a join) | `experiments/nested_paths/run.sh` | about 30 min | `experiments/nested_paths/results/nested.{csv,pdf}` |
 | **Table 3** | disorder, skew, parallelism, late data | `experiments/disorder/run.sh`<br>delta arms: `PACED=1 experiments/disorder/run.sh` | several hours | `experiments/disorder/results_full/tables.md`, `e3_*.csv`, `e3_*.pdf`; `results_full_paced_howmuch/` |
-| **Section 7.7** | recovery | `experiments/recovery/run.sh` | about 1 h | `experiments/recovery/results_full_howmuch{,_p4_D60000_d60000}/recovery_{verify,runs,summary}.csv`, `recovery_overhead.pdf` |
+| **Section 6.7** | recovery | `experiments/recovery/run.sh` | about 1 h | `experiments/recovery/results_full_howmuch{,_p4_D60000_d60000}/recovery_{verify,runs,summary}.csv`, `recovery_overhead.pdf` |
 | **Table 4** | expiry (7-day horizon) | `experiments/expiry/run.sh` | 7 min | `experiments/expiry/expiry_table.{csv,tex}` |
 | **Table 4** | summarization | `experiments/summarize/run.sh` | 7 min | `experiments/summarize/summarize_table.{csv,tex}` |
-| **Section 7.4** | cost of index maintenance | `experiments/index_overhead/run.sh` | 40 min | `experiments/index_overhead/index_overhead.csv`, `index_overhead_runtime_bar.pdf` |
-| **Section 4.3** | largest per-channel count | `experiments/max_count/run.sh` | 3 min | `experiments/max_count/max_count_p1.{csv,pdf}` |
+| **Section 6.4** | cost of index maintenance | `experiments/index_overhead/run.sh` | 40 min | `experiments/index_overhead/index_overhead.csv`, `index_overhead_runtime_bar.pdf` |
+| **Section 3.3** | largest per-channel count | `experiments/max_count/run.sh` | 3 min | `experiments/max_count/max_count_p1.{csv,pdf}` |
 | **Correctness** | (not a paper item) | `experiments/verify/run.sh`, `experiments/verify/index_check.sh` | 14 min each | `experiments/verify/verify_<tag>.csv`, `index_check_<tag>.csv` |
 
 ## Preprocessing interface
@@ -244,7 +244,7 @@ code/
                     dataflows under usecases/ and our benchmark sinks under genealog/
   query_jmh/        the JMH harness for the per-output provenance query: all methods answer the same 1,000
                     output identifiers
-  synthetic_scale/  the synthetic dataflows of the branch test of Section 7.5 (noprov, caps, ink, genealog
+  synthetic_scale/  the synthetic dataflows of the branch test of Section 6.5 (noprov, caps, ink, genealog
                     and its JMH bench)
   real_scale/       the window dataflow on the real taxi input of Figure 11 (all methods, dense and sparse CAPS)
                     and its JMH bench
@@ -370,7 +370,7 @@ are written by `experiments/tables.py` as `*_table.csv` and a LaTeX tabular `*_t
 
 **There are two different memory numbers and they must not be mixed in one comparison:**
 
-  - `how_much/memory_model.csv` is the **analytical** model of Section 7.2 and the computed part of the "retained" column of Table 2: each method is charged the meta-data it must *retain* to answer a query, so CAPS pays
+  - `how_much/memory_model.csv` is the **analytical** model of Section 6.2 and the computed part of the "retained" column of Table 2: each method is charged the meta-data it must *retain* to answer a query, so CAPS pays
     `#outputs x #channels x 8` at the sink while GeneaLog pays 32 B on every operator output, because it keeps the whole
     contribution graph. `memory_model_detail.csv` splits it into `sink_bytes` (retained) and `intermediate_bytes` /
     `window_state_bytes` (live).
